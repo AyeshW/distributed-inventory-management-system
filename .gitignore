@@ -221,3 +221,9 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Project: node data directories, event logs and experiment output
+data/
+logs/
+results/
+*.jsonl

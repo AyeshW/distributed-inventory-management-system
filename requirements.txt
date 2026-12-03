@@ -1,0 +1,3 @@
+# For tests and experiments only.
+pytest
+matplotlib

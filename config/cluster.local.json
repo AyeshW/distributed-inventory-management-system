@@ -1,0 +1,15 @@
+{
+  "cluster": "gdis-local",
+  "timing": {"heartbeat_ms": 300, "election_timeout_ms": [1500, 3000], "tick_ms": 50},
+  "network": {"inject": false, "one_way_delay_ms": {"eu-am": 45, "eu-ap": 75, "am-ap": 145}, "drop_rate": 0.0},
+  "nodes": [
+    {"node_id": "n1", "host": "127.0.0.1", "port": 7001, "region": "eu", "initial_role": "voter", "data_dir": "./data/{node_id}"},
+    {"node_id": "n2", "host": "127.0.0.1", "port": 7002, "region": "am", "initial_role": "voter", "data_dir": "./data/{node_id}"},
+    {"node_id": "n3", "host": "127.0.0.1", "port": 7003, "region": "ap", "initial_role": "voter", "data_dir": "./data/{node_id}"},
+    {"node_id": "n4", "host": "127.0.0.1", "port": 7004, "region": "eu", "initial_role": "spare", "data_dir": "./data/{node_id}"},
+    {"node_id": "n5", "host": "127.0.0.1", "port": 7005, "region": "am", "initial_role": "spare", "data_dir": "./data/{node_id}"},
+    {"node_id": "r1", "host": "127.0.0.1", "port": 7101, "region": "eu", "initial_role": "read_replica", "data_dir": "./data/{node_id}"},
+    {"node_id": "r2", "host": "127.0.0.1", "port": 7102, "region": "am", "initial_role": "read_replica", "data_dir": "./data/{node_id}"},
+    {"node_id": "r3", "host": "127.0.0.1", "port": 7103, "region": "ap", "initial_role": "read_replica", "data_dir": "./data/{node_id}"}
+  ]
+}
