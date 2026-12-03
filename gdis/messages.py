@@ -341,6 +341,12 @@ def _check_voters(voters: list[Any], where: str) -> None:
         _check_fields(voter, {"node_id": str, "address": str}, f"{where} voter")
 
 
+def _check_qty(data: dict[str, Any], where: str) -> None:
+    # A zero or negative qty would let BUY add stock and ADD_STOCK remove it.
+    if data["qty"] < 1:
+        raise ValueError(f"{where}: qty must be at least 1, got {data['qty']}")
+
+
 def validate(msg: Any) -> None:
     """Raise ValueError if msg is not a well-formed message of a known type."""
     if not isinstance(msg, dict):
@@ -359,6 +365,8 @@ def validate(msg: Any) -> None:
 
     body = msg["body"]
     _check_fields(body, REQUIRED_FIELDS[msg_type], msg_type)
+    if msg_type in (BUY, ADD_STOCK):
+        _check_qty(body, msg_type)
     if msg_type == APPEND_ENTRIES:
         for entry in body["entries"]:
             validate_entry(entry)
@@ -381,6 +389,8 @@ def validate_entry(entry: Any) -> None:
     if entry["term"] < 1:
         raise ValueError(f"{where}: term must be at least 1, got {entry['term']}")
     _check_fields(entry, ENTRY_FIELDS[cmd], where)
+    if cmd in (CMD_BUY, CMD_ADD_STOCK):
+        _check_qty(entry, where)
     if cmd == CMD_CONFIG:
         _check_voters(entry["voters"], where)
 

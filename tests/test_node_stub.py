@@ -5,6 +5,7 @@ message format fails the test.
 """
 
 import asyncio
+import json
 import socket
 from pathlib import Path
 
@@ -67,28 +68,32 @@ async def run_scenario(tmp_path: Path) -> None:
     await leader.start()
     await replica.start()
     try:
-        reply = await request(cfg, "n1", messages.add_stock("client-1", "s-1", "A-100", 10))
+        reply = await request(cfg, "n1", messages.add_stock("client-1", "s-1", "A-100", 10, req_id="r-1"))
         assert reply["type"] == messages.ADD_STOCK_REPLY
+        assert reply["req_id"] == "r-1"
         assert reply["body"]["status"] == messages.STATUS_OK
         assert reply["body"]["log_index"] == 1
 
-        reply = await request(cfg, "n1", messages.buy("client-1", "o-1", "A-100", 3))
+        reply = await request(cfg, "n1", messages.buy("client-1", "o-1", "A-100", 3, req_id="r-2"))
         assert reply["type"] == messages.BUY_REPLY
+        assert reply["req_id"] == "r-2"
         assert reply["body"]["order_id"] == "o-1"
         assert reply["body"]["status"] == messages.STATUS_OK
 
         reply = await request(cfg, "n1", messages.buy("client-1", "o-2", "A-100", 50))
         assert reply["body"]["status"] == messages.STATUS_OUT_OF_STOCK
 
-        reply = await request(cfg, "n1", messages.get("client-1", "A-100"))
+        reply = await request(cfg, "n1", messages.get("client-1", "A-100", req_id="r-3"))
+        assert reply["req_id"] == "r-3"
         assert reply["body"]["stock"] == 7
         assert reply["body"]["role"] == messages.ROLE_LEADER
 
         reply = await request(cfg, "n1", messages.get("client-1", "NO-SUCH-SKU"))
         assert reply["body"]["stock"] == 0
 
-        reply = await request(cfg, "n1", messages.status_query("cli"))
+        reply = await request(cfg, "n1", messages.status_query("cli", req_id="r-4"))
         assert reply["type"] == messages.STATUS
+        assert reply["req_id"] == "r-4"
         assert reply["body"]["node_id"] == "n1"
         assert reply["body"]["leader_id"] == "n1"
         assert reply["body"]["commit_index"] == 3
@@ -98,8 +103,9 @@ async def run_scenario(tmp_path: Path) -> None:
         assert reply["body"]["role"] == messages.ROLE_READ_REPLICA
         assert reply["body"]["last_applied"] == 3
 
-        reply = await request(cfg, "r1", messages.buy("client-1", "o-3", "A-100", 1))
+        reply = await request(cfg, "r1", messages.buy("client-1", "o-3", "A-100", 1, req_id="r-5"))
         assert reply["type"] == messages.REDIRECT
+        assert reply["req_id"] == "r-5"
         assert reply["body"] == {"leader_id": "n1", "leader_addr": cfg.address("n1")}
     finally:
         await replica.stop()
@@ -108,3 +114,64 @@ async def run_scenario(tmp_path: Path) -> None:
 
 def test_stub_leader_and_read_replica_end_to_end(tmp_path: Path) -> None:
     asyncio.run(run_scenario(tmp_path))
+
+
+def test_reply_has_no_req_id_when_request_has_none(tmp_path: Path) -> None:
+    async def scenario() -> None:
+        cfg = local_cluster()
+        node = build("n1", cfg, str(tmp_path / "n1"), StubRaft, StateMachine(), fsync=False,
+                     log_dir=str(tmp_path / "logs"))
+        await node.start()
+        try:
+            reply = await request(cfg, "n1", messages.get("client-1", "A-100"))
+            assert "req_id" not in reply
+        finally:
+            await node.stop()
+
+    asyncio.run(scenario())
+
+
+BAD_LINES = [
+    b"not json\n",
+    b'{"type": "GET", "from": "client-1"}\n',
+    b'{"type": "BUY", "from": "client-1", "body": {"order_id": "o-1", "sku": "A-100", "qty": "2"}}\n',
+    b'{"type": "BUY", "from": "client-1", "body": {"order_id": "o-2", "sku": "A-100", "qty": -5}}\n',
+    b'{"type": "ADD_STOCK", "from": "client-1", "body": {"request_id": "s-9", "sku": "A-100", "qty": 0}}\n',
+]
+
+
+async def run_bad_messages(tmp_path: Path) -> None:
+    cfg = local_cluster()
+    node = build("n1", cfg, str(tmp_path / "n1"), StubRaft, StateMachine(), fsync=False,
+                 log_dir=str(tmp_path / "logs"))
+    await node.start()
+    try:
+        await request(cfg, "n1", messages.add_stock("client-1", "s-1", "A-100", 10))
+        # The bad lines and a good GET share one connection: the node must skip the bad
+        # lines without closing it, and answer the GET.
+        address = cfg.node("n1")
+        reader, writer = await asyncio.open_connection(address.host, address.port)
+        writer.write(b"".join(BAD_LINES) + messages.encode(messages.get("client-1", "A-100")))
+        await writer.drain()
+        reply = messages.decode(await asyncio.wait_for(reader.readline(), 5.0))
+        writer.close()
+        await writer.wait_closed()
+        assert reply["type"] == messages.GET_REPLY
+        assert reply["body"]["stock"] == 10
+    finally:
+        await node.stop()
+
+
+def test_bad_messages_are_dropped_and_never_reach_the_log(tmp_path: Path) -> None:
+    asyncio.run(run_bad_messages(tmp_path))
+
+    log = (tmp_path / "n1" / "log.jsonl").read_text().splitlines()
+    assert [json.loads(line)["cmd"] for line in log] == [messages.CMD_ADD_STOCK]
+    events = [json.loads(line) for line in (tmp_path / "logs" / "n1.log").read_text().splitlines()]
+    assert sum(event["event"] == "bad_message" for event in events) == len(BAD_LINES)
+
+    # Before validation, the BUY with qty "2" was saved and broke every restart.
+    restarted = StateMachine()
+    build("n1", local_cluster(), str(tmp_path / "n1"), StubRaft, restarted, fsync=False,
+          log_dir=str(tmp_path / "logs"))
+    assert restarted.get("A-100") == 10

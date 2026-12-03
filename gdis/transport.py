@@ -1,4 +1,6 @@
-import asyncio, json, random
+import asyncio, random
+
+from . import messages
 
 
 class Transport:
@@ -24,20 +26,34 @@ class Transport:
         for w in list(self.conns):
             w.close()
 
+    def _log(self, event, **detail):
+        if self.ev:
+            self.ev.log(event, **detail)
+
+    def _encode(self, msg, dest):
+        try:
+            return messages.encode(msg)
+        except ValueError as error:
+            self._log("bad_message", direction="out", dest=dest, error=str(error))
+            return None
+
     async def _serve(self, reader, writer):
         self.conns.add(writer)
 
         async def reply(m):
-            writer.write((json.dumps(m) + "\n").encode())
-            await writer.drain()
+            data = self._encode(m, "client")
+            if data is not None:
+                writer.write(data)
+                await writer.drain()
         try:
             while True:
                 line = await reader.readline()
                 if not line:
                     break
                 try:
-                    msg = json.loads(line)
-                except ValueError:
+                    msg = messages.decode(line)
+                except ValueError as error:
+                    self._log("bad_message", direction="in", error=str(error))
                     continue
                 await self.on_message(msg, reply)
         except ConnectionError:
@@ -47,28 +63,30 @@ class Transport:
             writer.close()
 
     async def send(self, dest, msg):
+        data = self._encode(msg, dest)
+        if data is None:
+            return
         delay, drop = self._link(dest)
         if random.random() < drop:
-            if self.ev:
-                self.ev.log("drop", dest=dest, type=msg["type"])
+            self._log("drop", dest=dest, type=msg["type"])
             return
         q = self.queues.get(dest)
         if q is None:
             q = self.queues[dest] = asyncio.Queue()
             self.tasks.append(asyncio.create_task(self._peer_loop(dest, q)))
-        q.put_nowait((msg, delay))
+        q.put_nowait((data, delay))
 
     async def _peer_loop(self, dest, q):
         writer = None
         while True:
-            msg, delay = await q.get()
+            data, delay = await q.get()
             if delay:
                 await asyncio.sleep(delay)
             try:
                 if writer is None:
                     peer = self.cfg.node(dest)
                     _, writer = await asyncio.wait_for(asyncio.open_connection(peer.host, peer.port), 1.0)
-                writer.write((json.dumps(msg) + "\n").encode())
+                writer.write(data)
                 await writer.drain()
             except (OSError, asyncio.TimeoutError):
                 if writer:

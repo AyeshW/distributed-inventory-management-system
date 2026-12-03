@@ -186,3 +186,28 @@ def test_validate_entry_rejects_missing_field() -> None:
 def test_validate_entry_rejects_index_zero() -> None:
     with pytest.raises(ValueError, match="index must be at least 1"):
         m.validate_entry(m.log_entry(0, 1, m.CMD_NOOP))
+
+
+@pytest.mark.parametrize("qty", [0, -5])
+def test_validate_rejects_buy_without_positive_qty(qty: int) -> None:
+    with pytest.raises(ValueError, match=f"BUY: qty must be at least 1, got {qty}"):
+        m.validate(m.buy("client-1", "o-1", "A-100", qty))
+
+
+@pytest.mark.parametrize("qty", [0, -5])
+def test_validate_rejects_add_stock_without_positive_qty(qty: int) -> None:
+    with pytest.raises(ValueError, match=f"ADD_STOCK: qty must be at least 1, got {qty}"):
+        m.validate(m.add_stock("client-1", "s-1", "A-100", qty))
+
+
+def test_validate_entry_rejects_buy_without_positive_qty() -> None:
+    entry = m.log_entry(1, 1, m.CMD_BUY, order_id="o-1", sku="A-100", qty=-5)
+    with pytest.raises(ValueError, match="BUY entry: qty must be at least 1, got -5"):
+        m.validate_entry(entry)
+
+
+def test_append_entries_with_negative_qty_is_rejected() -> None:
+    entry = m.log_entry(1, 1, m.CMD_ADD_STOCK, request_id="s-1", sku="A-100", qty=-1)
+    msg = m.append_entries("n1", 1, "n1", 0, 0, [entry], 0)
+    with pytest.raises(ValueError, match="ADD_STOCK entry: qty must be at least 1"):
+        m.validate(msg)

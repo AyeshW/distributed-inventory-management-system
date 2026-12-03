@@ -32,25 +32,27 @@ class Node:
         for dest, msg in outs:
             await self.transport.send(dest, msg)
 
-    async def redirect(self, reply):
+    async def redirect(self, msg, reply):
         lid = self.core.status().get("leader_id") or ""
-        await reply(messages.redirect(self.id, lid, self.cfg.address(lid) if lid else ""))
+        await reply(messages.redirect(self.id, lid, self.cfg.address(lid) if lid else "",
+                                      req_id=msg.get("req_id")))
 
-    def status_message(self, st):
+    def status_message(self, st, req_id=None):
         return messages.status(self.id, self.id, st["role"], st["leader_id"] or "",
-                               st["commit_index"], st["last_applied"])
+                               st["commit_index"], st["last_applied"], req_id=req_id)
 
     def client_reply(self, msg, idx, res):
-        t, b = msg["type"], msg["body"]
+        t, b, rid = msg["type"], msg["body"], msg.get("req_id")
         if t == messages.BUY:
-            return messages.buy_reply(self.id, b["order_id"], res["status"], res.get("duplicate", False), idx)
+            return messages.buy_reply(self.id, b["order_id"], res["status"], res.get("duplicate", False), idx,
+                                      req_id=rid)
         if t == messages.CANCEL:
-            return messages.cancel_reply(self.id, b["order_id"], res["status"])
+            return messages.cancel_reply(self.id, b["order_id"], res["status"], req_id=rid)
         if t == messages.ADD_STOCK:
             return messages.add_stock_reply(self.id, b["request_id"], res["status"],
-                                            res.get("duplicate", False), idx)
+                                            res.get("duplicate", False), idx, req_id=rid)
         voters = [{"node_id": v, "address": self.cfg.address(v)} for v in self.core.status()["voters"]]
-        return messages.config_reply(self.id, res["status"], voters)
+        return messages.config_reply(self.id, res["status"], voters, req_id=rid)
 
     async def handle(self, msg, reply):
         t, b = msg["type"], msg.get("body", {})
@@ -60,9 +62,9 @@ class Node:
             st = self.core.status()
             stock = self.sm.get(b["sku"])
             await reply(messages.get_reply(self.id, b["sku"], stock if stock is not None else 0,
-                                           st["last_applied"], st["role"]))
+                                           st["last_applied"], st["role"], req_id=msg.get("req_id")))
         elif t == "STATUS_QUERY":
-            await reply(self.status_message(self.core.status()))
+            await reply(self.status_message(self.core.status(), msg.get("req_id")))
         elif t == "STATUS":
             self.peers[msg["from"]] = b
         else:
@@ -70,10 +72,10 @@ class Node:
 
     async def write(self, msg, reply):
         if self.core.status()["role"] != "leader":
-            return await self.redirect(reply)
+            return await self.redirect(msg, reply)
         idx = self.core.propose({"cmd": msg["type"], **msg["body"]})
         if idx is None:
-            return await self.redirect(reply)
+            return await self.redirect(msg, reply)
         fut = asyncio.get_running_loop().create_future()
         if idx in self.results:
             fut.set_result(self.results[idx])
