@@ -1,17 +1,17 @@
 import argparse, asyncio, random, time
-from .config import addr, load_config
+from . import messages
+from .config import load_config
 from .eventlog import EventLog
-from .messages import make
 from .storage import Storage
 from .transport import Transport
 
-REPLY = {"BUY": "BUY_REPLY", "CANCEL": "CANCEL_REPLY", "ADD_STOCK": "ADD_STOCK_REPLY",
-         "ADD_VOTER": "CONFIG_REPLY", "REMOVE_VOTER": "CONFIG_REPLY"}
+WRITE_TYPES = {messages.BUY, messages.CANCEL, messages.ADD_STOCK, messages.ADD_VOTER, messages.REMOVE_VOTER}
 
 
 class Node:
     def __init__(self, node_id, cfg, sm, log_dir="logs"):
         self.id, self.cfg, self.sm = node_id, cfg, sm
+        self.voter_ids = [v["node_id"] for v in cfg.bootstrap_voters()]
         self.core, self.role = None, None
         self.ev = EventLog(node_id, log_dir, lambda: self.core.status() if self.core else {})
         self.transport = Transport(node_id, cfg, self.ev)
@@ -33,19 +33,36 @@ class Node:
             await self.transport.send(dest, msg)
 
     async def redirect(self, reply):
-        lid = self.core.status().get("leader_id")
-        await reply(make("REDIRECT", self.id, leader_id=lid, leader_addr=addr(self.cfg, lid)))
+        lid = self.core.status().get("leader_id") or ""
+        await reply(messages.redirect(self.id, lid, self.cfg.address(lid) if lid else ""))
+
+    def status_message(self, st):
+        return messages.status(self.id, self.id, st["role"], st["leader_id"] or "",
+                               st["commit_index"], st["last_applied"])
+
+    def client_reply(self, msg, idx, res):
+        t, b = msg["type"], msg["body"]
+        if t == messages.BUY:
+            return messages.buy_reply(self.id, b["order_id"], res["status"], res.get("duplicate", False), idx)
+        if t == messages.CANCEL:
+            return messages.cancel_reply(self.id, b["order_id"], res["status"])
+        if t == messages.ADD_STOCK:
+            return messages.add_stock_reply(self.id, b["request_id"], res["status"],
+                                            res.get("duplicate", False), idx)
+        voters = [{"node_id": v, "address": self.cfg.address(v)} for v in self.core.status()["voters"]]
+        return messages.config_reply(self.id, res["status"], voters)
 
     async def handle(self, msg, reply):
         t, b = msg["type"], msg.get("body", {})
-        if t in REPLY:
+        if t in WRITE_TYPES:
             await self.write(msg, reply)
         elif t == "GET":
             st = self.core.status()
-            await reply(make("GET_REPLY", self.id, sku=b["sku"], stock=self.sm.get(b["sku"]),
-                             last_applied=st["last_applied"], role=st["role"]))
+            stock = self.sm.get(b["sku"])
+            await reply(messages.get_reply(self.id, b["sku"], stock if stock is not None else 0,
+                                           st["last_applied"], st["role"]))
         elif t == "STATUS_QUERY":
-            await reply(make("STATUS", self.id, **self.core.status()))
+            await reply(self.status_message(self.core.status()))
         elif t == "STATUS":
             self.peers[msg["from"]] = b
         else:
@@ -67,7 +84,7 @@ class Node:
         except asyncio.TimeoutError:
             self.pending.pop(idx, None)
             return
-        await reply(make(REPLY[msg["type"]], self.id, log_index=idx, **res))
+        await reply(self.client_reply(msg, idx, res))
 
     async def ticker(self):
         n = 0
@@ -80,8 +97,8 @@ class Node:
                 self.role = st["role"]
             n += 1
             if n % 20 == 0:
-                peers = [v for v in self.cfg["voters"] if v != self.id]
-                await self.route([(p, make("STATUS", self.id, **st)) for p in peers])
+                peers = [v for v in self.voter_ids if v != self.id]
+                await self.route([(p, self.status_message(st)) for p in peers])
 
     async def start(self):
         await self.transport.start(self.handle)
@@ -96,7 +113,7 @@ class Node:
 
 def build(node_id, cfg, state_dir, core_cls, sm, fsync=True, log_dir="logs"):
     node = Node(node_id, cfg, sm, log_dir)
-    node.core = core_cls(node_id, cfg["voters"], Storage(state_dir, fsync), node.apply, random.Random())
+    node.core = core_cls(node_id, node.voter_ids, Storage(state_dir, fsync), node.apply, random.Random())
     return node
 
 
@@ -118,7 +135,7 @@ async def main():
         from .stub_raft import StubRaft as core_cls
     else:
         from .raft import RaftCore as core_cls
-    node = build(a.id, cfg, a.state_dir or f"data/{a.id}", core_cls, StateMachine(), not a.no_fsync)
+    node = build(a.id, cfg, a.state_dir or cfg.node(a.id).data_dir, core_cls, StateMachine(), not a.no_fsync)
     await node.start()
     await asyncio.Event().wait()
 

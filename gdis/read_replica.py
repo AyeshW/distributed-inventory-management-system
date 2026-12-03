@@ -1,4 +1,4 @@
-from .messages import make
+from . import messages
 
 
 class ReadReplica:
@@ -16,7 +16,8 @@ class ReadReplica:
         return None
 
     def _join(self):
-        return make("JOIN", self.id, self.term, node_id=self.id, last_log_index=len(self.log))
+        # The replica does not know its own address yet; the leader finds peers in the config.
+        return messages.join(self.id, self.term, self.id, "", len(self.log))
 
     def on_message(self, msg, now):
         t, b = msg["type"], msg["body"]
@@ -35,8 +36,8 @@ class ReadReplica:
         ents, prev = b["entries"], b["prev_log_index"]
 
         def reply(ok, match):
-            return [(src, make("AppendReply", self.id, self.term, success=ok, match_index=match,
-                               role="read_replica", last_applied=self.commit))]
+            return [(src, messages.append_reply(self.id, self.term, ok, match,
+                                                messages.ROLE_READ_REPLICA, self.commit))]
 
         if msg["term"] < self.term:
             return reply(False, 0)

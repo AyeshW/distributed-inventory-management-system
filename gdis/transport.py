@@ -7,14 +7,14 @@ class Transport:
         self.queues, self.tasks, self.server, self.conns = {}, [], None, set()
 
     def _link(self, dest):
-        l = self.cfg.get("links", {}).get(f"{self.id}->{dest}", {})
-        return (l.get("delay_ms", self.cfg.get("delay_ms", 0)) / 1000,
-                l.get("drop_rate", self.cfg.get("drop_rate", 0.0)))
+        delay = self.cfg.delay_ms(self.id, dest) / 1000
+        drop = self.cfg.network.drop_rate if self.cfg.network.inject else 0.0
+        return delay, drop
 
     async def start(self, on_message):
         self.on_message = on_message
-        me = self.cfg["nodes"][self.id]
-        self.server = await asyncio.start_server(self._serve, me.get("bind", "0.0.0.0"), me["port"])
+        me = self.cfg.node(self.id)
+        self.server = await asyncio.start_server(self._serve, "0.0.0.0", me.port)
 
     async def stop(self):
         for t in self.tasks:
@@ -66,8 +66,8 @@ class Transport:
                 await asyncio.sleep(delay)
             try:
                 if writer is None:
-                    a = self.cfg["nodes"][dest]
-                    _, writer = await asyncio.wait_for(asyncio.open_connection(a["host"], a["port"]), 1.0)
+                    peer = self.cfg.node(dest)
+                    _, writer = await asyncio.wait_for(asyncio.open_connection(peer.host, peer.port), 1.0)
                 writer.write((json.dumps(msg) + "\n").encode())
                 await writer.drain()
             except (OSError, asyncio.TimeoutError):

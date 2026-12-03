@@ -1,4 +1,4 @@
-from .messages import make
+from . import messages
 
 
 class StubRaft:
@@ -27,7 +27,7 @@ class StubRaft:
         t, b, src = msg["type"], msg["body"], msg["from"]
         if t == "JOIN":
             self.replicas[src] = min(b.get("last_log_index", 0), len(self.log)) + 1
-            return [(src, make("JOIN_ACK", self.id, self.term, leader_id=self.id, commit_index=self.commit))]
+            return [(src, messages.join_ack(self.id, self.term, self.id, self.commit))]
         if t == "AppendReply" and src in self.replicas:
             self.replicas[src] = b["match_index"] + 1 if b["success"] else max(1, self.replicas[src] - 1)
         return []
@@ -39,8 +39,8 @@ class StubRaft:
             if ents or hb:
                 prev = nxt - 1
                 pterm = self.log[prev - 1]["term"] if prev >= 1 else 0
-                out.append((r, make("AppendEntries", self.id, self.term, leader_id=self.id, prev_log_index=prev,
-                                    prev_log_term=pterm, entries=ents, leader_commit=self.commit)))
+                out.append((r, messages.append_entries(self.id, self.term, self.id, prev, pterm, ents,
+                                                       self.commit)))
         if hb:
             self.last_hb = now
         return out
