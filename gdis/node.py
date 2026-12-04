@@ -38,7 +38,7 @@ class Node:
                                       req_id=msg.get("req_id")))
 
     def status_message(self, st, req_id=None):
-        return messages.status(self.id, self.id, st["role"], st["leader_id"] or "",
+        return messages.status(self.id, self.id, st["role"], st["term"], st["leader_id"] or "",
                                st["commit_index"], st["last_applied"], req_id=req_id)
 
     def client_reply(self, msg, idx, res):

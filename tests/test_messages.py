@@ -39,7 +39,7 @@ SAMPLES = [
     m.append_reply("n2", 4, True, 46, m.ROLE_FOLLOWER, 41),
     m.request_vote("n3", 5, "n3", 46, 4),
     m.vote_reply("n1", 5, True),
-    m.status("n1", "n1", m.ROLE_LEADER, "n1", 46, 46),
+    m.status("n1", "n1", m.ROLE_LEADER, 4, "n1", 46, 46),
     m.join("r1", 4, "r1", "127.0.0.1:7101", 0),
     m.join_ack("n1", 4, "n1", 46),
 ]
@@ -210,4 +210,13 @@ def test_append_entries_with_negative_qty_is_rejected() -> None:
     entry = m.log_entry(1, 1, m.CMD_ADD_STOCK, request_id="s-1", sku="A-100", qty=-1)
     msg = m.append_entries("n1", 1, "n1", 0, 0, [entry], 0)
     with pytest.raises(ValueError, match="ADD_STOCK entry: qty must be at least 1"):
+        m.validate(msg)
+
+
+def test_status_carries_term_in_body_only() -> None:
+    msg = m.status("n1", "n1", m.ROLE_FOLLOWER, 7, "n2", 10, 9)
+    assert msg["body"]["term"] == 7
+    assert "term" not in msg
+    del msg["body"]["term"]
+    with pytest.raises(ValueError, match="STATUS: missing field 'term'"):
         m.validate(msg)
