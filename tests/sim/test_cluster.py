@@ -196,6 +196,7 @@ def test_memory_storage_round_trip_and_call_counts() -> None:
     storage.append([entry(3, 2)])
     assert storage.load() == (3, "n2", [entry(1), entry(2), entry(3, 2)])
     assert storage.calls == {"load": 2, "save_term_vote": 1, "append": 2}
+    assert storage.history == ["load", "save_term_vote", "append", "append", "load"]
 
 
 def test_memory_storage_truncate_from_deletes_that_index_and_later() -> None:
@@ -252,10 +253,8 @@ def test_raft_core_read_replica_role() -> None:
     assert make_core(MemoryStorage(), is_voter=False).status()["role"] == messages.ROLE_READ_REPLICA
 
 
-def test_raft_core_stubs_do_nothing_yet() -> None:
+def test_raft_core_propose_is_not_implemented_yet() -> None:
     core = make_core(MemoryStorage())
-    assert core.on_tick(1.0) == []
-    assert core.on_message(messages.vote_reply("n2", 1, True), 1.0) == []
     assert core.propose({"cmd": messages.CMD_NOOP}) is None
     assert core.drain_events() == [] and core.drain_applied() == []
 
@@ -264,4 +263,5 @@ def test_raft_cores_run_in_the_sim_cluster() -> None:
     cluster = SimCluster(NODES, 1, lambda node_id, storage, rng:
                          RaftCore(node_id, NODES, storage, lambda entry: None, rng))
     cluster.run_for(5.0)
-    assert all(cluster.node(node_id).status()["role"] == messages.ROLE_FOLLOWER for node_id in NODES)
+    roles = sorted(cluster.node(node_id).status()["role"] for node_id in NODES)
+    assert roles == [messages.ROLE_FOLLOWER, messages.ROLE_FOLLOWER, messages.ROLE_LEADER]
