@@ -283,6 +283,32 @@ def test_follower_commits_only_up_to_the_last_new_entry_and_applies_in_order() -
     assert [entry["index"] for entry, _ in core.drain_applied()] == [1, 2, 3]
 
 
+def test_failed_apply_does_not_count_as_applied_and_is_retried() -> None:
+    storage = MemoryStorage()
+    storage.save_term_vote(1, None)
+    storage.append([noop(1, 1), noop(2, 1), noop(3, 1)])
+    applied: list[int] = []
+    fail_on = {2}
+
+    def apply_fn(entry: dict[str, Any]) -> None:
+        if entry["index"] in fail_on:
+            raise RuntimeError("simulated apply failure")
+        applied.append(entry["index"])
+
+    core = RaftCore("n1", NODES, storage, apply_fn, random.Random(1))
+    with pytest.raises(RuntimeError):
+        core.on_message(append_entries(1, 3, 1, [], leader_commit=3), 1.0)
+    assert core.status()["commit_index"] == 3 and core.status()["last_applied"] == 1
+    assert applied == [1]
+
+    # Apply runs again when the commit index next moves, starting from the failed entry.
+    fail_on.clear()
+    core.on_message(append_entries(1, 3, 1, [noop(4, 1)], leader_commit=4), 1.1)
+    assert core.status()["last_applied"] == 4
+    assert applied == [1, 2, 3, 4]
+    assert [event["index"] for event in core.drain_events() if event["event"] == "applied"] == [1, 2, 3, 4]
+
+
 def make_leader(core: RaftCore) -> list:
     """Make core n1 win an election: time out, then get n2's vote."""
     core.on_tick(0.0)

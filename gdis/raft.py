@@ -357,9 +357,9 @@ class RaftCore:
         # One entry at a time, in log order, each exactly once: every node then goes
         # through the same states and ends with the same inventory.
         while self.last_applied < self.commit_index:
-            self.last_applied += 1
-            entry = self.log[self.last_applied - 1]
+            entry = self.log[self.last_applied]
             result = self.apply_fn(entry)
+            self.last_applied += 1
             self.applied.append((entry, result))
             self.record("applied", index=entry["index"], cmd=entry["cmd"])
 
