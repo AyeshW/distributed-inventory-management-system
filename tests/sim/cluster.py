@@ -137,6 +137,16 @@ class SimCluster:
         if reason is not None:
             self.record(dest, "drop", **_message_details(src, msg), reason=reason)
 
+    def propose(self, node_id: str, command: Message) -> int | None:
+        """Ask node_id to propose command and send its AppendEntries at once, as node.py should."""
+        node = self.nodes[node_id]
+        index = node.propose(command)
+        self._collect_events(node_id)
+        drain = getattr(node, "drain_outgoing", None)
+        if drain is not None:
+            self._route(node_id, drain())
+        return index
+
     def _deliver_until(self, until: float) -> None:
         while True:
             deliver_at = self.network.next_delivery_time()

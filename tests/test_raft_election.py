@@ -211,7 +211,9 @@ def test_majority_of_votes_makes_a_leader_that_sends_heartbeats() -> None:
     assert core.status()["role"] == messages.ROLE_LEADER
     assert core.next_index == {"n2": 1, "n3": 1} and core.match_index == {"n2": 0, "n3": 0}
     assert sorted(dest for dest, _ in outgoing) == ["n2", "n3"]
-    assert all(msg["type"] == messages.APPEND_ENTRIES and msg["body"]["entries"] == []
+    # The first AppendEntries carries the new leader's NOOP.
+    assert all(msg["type"] == messages.APPEND_ENTRIES
+               and [e["cmd"] for e in msg["body"]["entries"]] == [messages.CMD_NOOP]
                for _, msg in outgoing)
     assert core.on_tick(10.2) == []
     assert len(core.on_tick(10.1 + core.heartbeat_s)) == 2

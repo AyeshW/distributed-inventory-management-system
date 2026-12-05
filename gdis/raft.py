@@ -12,6 +12,9 @@ from . import messages
 Message = dict[str, Any]
 Outgoing = list[tuple[str, Message]]
 
+# Most entries in one AppendEntries, so a follower that is far behind gets the log in batches.
+MAX_ENTRIES_PER_MESSAGE = 100
+
 
 class RaftCore:
     """The Raft state and rules of one node."""
@@ -53,6 +56,8 @@ class RaftCore:
 
         self.events: list[dict[str, Any]] = []
         self.applied: list[tuple[dict[str, Any], Any]] = []
+        # Messages created outside on_message and on_tick. See drain_outgoing.
+        self.outbox: Outgoing = []
 
     # Log helpers
 
@@ -87,6 +92,13 @@ class RaftCore:
 
     def on_message(self, msg: Message, now: float) -> Outgoing:
         """Handle one message from another node; return the messages to send."""
+        return self.drain_outgoing() + self.dispatch(msg, now)
+
+    def on_tick(self, now: float) -> Outgoing:
+        """Check timers (election timeout, heartbeat); return the messages to send."""
+        return self.drain_outgoing() + self.check_timers(now)
+
+    def dispatch(self, msg: Message, now: float) -> Outgoing:
         if "term" not in msg:
             return []
         if msg["term"] > self.current_term:
@@ -98,10 +110,11 @@ class RaftCore:
             return self.handle_vote_reply(msg, now)
         if msg_type == messages.APPEND_ENTRIES:
             return self.handle_append_entries(msg, now)
+        if msg_type == messages.APPEND_REPLY:
+            return self.handle_append_reply(msg)
         return []
 
-    def on_tick(self, now: float) -> Outgoing:
-        """Check timers (election timeout, heartbeat); return the messages to send."""
+    def check_timers(self, now: float) -> Outgoing:
         if self.role == messages.ROLE_LEADER:
             if now >= self.heartbeat_deadline:
                 return self.send_heartbeats(now)
@@ -205,16 +218,75 @@ class RaftCore:
         self.next_index = {voter: self.last_log_index() + 1 for voter in self.other_voters()}
         self.match_index = {voter: 0 for voter in self.other_voters()}
         self.record("became_leader")
+        # The NOOP commits the entries left by ealier leaders without waiting for a client command.
+        self.append_to_own_log(messages.CMD_NOOP, {})
+        self.advance_commit_index()
         return self.send_heartbeats(now)
 
-    # Heartbeats
+    # Replication (leader side)
+
+    def append_to_own_log(self, cmd: str, fields: dict[str, Any]) -> dict[str, Any]:
+        """Leader: add a new entry in the current term to its own log."""
+        entry = messages.log_entry(self.last_log_index() + 1, self.current_term, cmd, **fields)
+        # An invalid entry would be refused by every follower and stop replication for good.
+        messages.validate_entry(entry)
+        # Saved before it is sent, so the leader never asks others to store something it
+        # could itself lose in a crash.
+        self.storage.append([entry])
+        self.log.append(entry)
+        self.record("appended", index=entry["index"], entry_term=entry["term"], cmd=cmd)
+        return entry
+
+    def append_entries_for(self, peer: str) -> Message:
+        """AppendEntries for peer: the entries from its next_index on, after the entry it should already have."""
+        prev_log_index = self.next_index[peer] - 1
+        entries = self.log[prev_log_index:prev_log_index + MAX_ENTRIES_PER_MESSAGE]
+        return messages.append_entries(self.node_id, self.current_term, self.node_id,
+                                       prev_log_index, self.term_at(prev_log_index), entries,
+                                       self.commit_index)
+
+    def replicate_to_all(self) -> Outgoing:
+        # Every message carries whatever the peer is still missing, so a heartbeat also
+        # retries entries that were lost on the way.
+        return [(peer, self.append_entries_for(peer)) for peer in self.next_index]
 
     def send_heartbeats(self, now: float) -> Outgoing:
         self.heartbeat_deadline = now + self.heartbeat_s
-        heartbeat = messages.append_entries(self.node_id, self.current_term, self.node_id,
-                                            self.last_log_index(), self.last_log_term(), [],
-                                            self.commit_index)
-        return [(voter, heartbeat) for voter in self.other_voters()]
+        return self.replicate_to_all()
+
+    def handle_append_reply(self, msg: Message) -> Outgoing:
+        if self.role != messages.ROLE_LEADER or msg["term"] != self.current_term:
+            return []
+        peer, body = msg["from"], msg["body"]
+        if peer not in self.next_index:
+            return []
+        if body["success"]:
+            # max: a late reply to an older message must not move match_index backwards.
+            self.match_index[peer] = max(self.match_index[peer], body["match_index"])
+            self.next_index[peer] = self.match_index[peer] + 1
+            self.advance_commit_index()
+            return []
+        # The follower's log does not contain our entry at prev_log_index. Its reply says
+        # how far its log reaches, so jump back there instead of one entry per round trip.
+        self.next_index[peer] = max(1, min(self.next_index[peer] - 1, body["match_index"] + 1))
+        return [(peer, self.append_entries_for(peer))]
+
+    def advance_commit_index(self) -> None:
+        """Leader: commit the newest entry of the current term that a majority of voters holds."""
+        for index in range(self.last_log_index(), self.commit_index, -1):
+            # Only an entry of the current term is committed by counting replicas. An older
+            # entry on a majority can still be overwritten by a later leader. It commits 
+            # together with the current-term entry after it.
+            if self.term_at(index) != self.current_term:
+                return
+            holders = sum(1 for voter in self.other_voters() if self.match_index.get(voter, 0) >= index)
+            if self.node_id in self.voters:
+                holders += 1
+            if holders >= self.majority():
+                self.set_commit_index(index)
+                return
+
+    # Replication (follower side)
 
     def handle_append_entries(self, msg: Message, now: float) -> Outgoing:
         if msg["term"] < self.current_term:
@@ -224,20 +296,87 @@ class RaftCore:
             old_role = self.role
             self.role = messages.ROLE_FOLLOWER
             self.record("stepped_down", old_role=old_role)
-        self.leader_id = msg["body"]["leader_id"]
-        self.reset_election_deadline(now)
         body = msg["body"]
-        return [(msg["from"], self.append_reply(True, body["prev_log_index"] + len(body["entries"])))]
+        self.leader_id = body["leader_id"]
+        self.reset_election_deadline(now)
+
+        prev_log_index = body["prev_log_index"]
+        # Accept entries only right after an entry that matches the leader's. If two logs
+        # agree at one index and term, they agree on everything before it, so a match here
+        # means our whole log up to prev_log_index equals the leader's.
+        if prev_log_index > self.last_log_index() or self.term_at(prev_log_index) != body["prev_log_term"]:
+            self.record("append_rejected", prev_log_index=prev_log_index, last_index=self.last_log_index())
+            return [(msg["from"], self.append_reply(False, min(self.last_log_index(), prev_log_index - 1)))]
+
+        self.truncate_conflicting_entries(body["entries"])
+        self.append_missing_entries(body["entries"])
+        last_new_index = prev_log_index + len(body["entries"])
+        # Entries after last_new_index have not been checked against the leader's log, so
+        # they cannot be marked committed yet.
+        self.set_commit_index(max(self.commit_index, min(body["leader_commit"], last_new_index)))
+        return [(msg["from"], self.append_reply(True, last_new_index))]
+
+    def truncate_conflicting_entries(self, entries: list[dict[str, Any]]) -> None:
+        """Follower: delete our log from the first entry whose term differs from the leader's."""
+        for entry in entries:
+            existing_term = self.term_at(entry["index"])
+            if existing_term is not None and existing_term != entry["term"]:
+                # Our entry here came from a leader whose entries never committed; the new
+                # leader's log wins, so drop ours from this index on.
+                self.storage.truncate_from(entry["index"])
+                del self.log[entry["index"] - 1:]
+                self.record("log_truncated", from_index=entry["index"])
+                return
+
+    def append_missing_entries(self, entries: list[dict[str, Any]]) -> None:
+        """Follower: save and append the leader's entries that are past the end of our log."""
+        # After truncate_conflicting_entries, every entry up to our last index matches ours.
+        new_entries = [dict(entry) for entry in entries if entry["index"] > self.last_log_index()]
+        if new_entries:
+            # Saved before the success reply: the leader counts this reply toward a
+            # majority, so the entries must survive a crash of this node.
+            self.storage.append(new_entries)
+            self.log.extend(new_entries)
+            for entry in new_entries:
+                self.record("appended", index=entry["index"], entry_term=entry["term"], cmd=entry["cmd"])
 
     def append_reply(self, success: bool, match_index: int) -> Message:
         return messages.append_reply(self.node_id, self.current_term, success, match_index,
                                      self.role, self.last_applied)
 
+    # Commit and apply (every node)
+
+    def set_commit_index(self, index: int) -> None:
+        if index <= self.commit_index:
+            return
+        self.commit_index = index
+        self.record("committed", commit_index=index)
+        self.apply_committed()
+
+    def apply_committed(self) -> None:
+        # One entry at a time, in log order, each exactly once: every node then goes
+        # through the same states and ends with the same inventory.
+        while self.last_applied < self.commit_index:
+            self.last_applied += 1
+            entry = self.log[self.last_applied - 1]
+            result = self.apply_fn(entry)
+            self.applied.append((entry, result))
+            self.record("applied", index=entry["index"], cmd=entry["cmd"])
+
     # Client commands, status and output for node.py
 
     def propose(self, command: dict[str, Any]) -> int | None:
-        """Append a client command if this node is leader; return its log index, or None if not leader."""
-        return None
+        """Append a client command if this node is leader; return its log index, or None if not leader.
+
+        command is {"cmd": ..., **fields}. The AppendEntries it causes wait in drain_outgoing.
+        """
+        if self.role != messages.ROLE_LEADER:
+            return None
+        fields = {key: value for key, value in command.items() if key != "cmd"}
+        entry = self.append_to_own_log(command["cmd"], fields)
+        self.outbox.extend(self.replicate_to_all())
+        self.advance_commit_index()
+        return entry["index"]
 
     def status(self) -> dict[str, Any]:
         return {
@@ -254,6 +393,14 @@ class RaftCore:
         """Return and clear the events recorded since the last call, for the event log or the sim trace."""
         events, self.events = self.events, []
         return events
+
+    def drain_outgoing(self) -> Outgoing:
+        """Return and clear messages created by propose; call it right after propose to send them at once.
+
+        Anything not drained here goes out with the next on_tick or on_message result.
+        """
+        outgoing, self.outbox = self.outbox, []
+        return outgoing
 
     def drain_applied(self) -> list[tuple[dict[str, Any], Any]]:
         """Return and clear the (entry, apply result) pairs applied since the last call."""
