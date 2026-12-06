@@ -1,0 +1,42 @@
+{
+  "requests": 1000,
+  "elapsed_seconds": 99.978,
+  "completed_attempts_per_second": 10.002,
+  "acknowledged_requests_per_second": 10.002,
+  "statuses": {
+    "OK": 1000
+  },
+  "mean_latency_ms": 475.005,
+  "p50_latency_ms": 56.443,
+  "p95_latency_ms": 83.558,
+  "p99_latency_ms": 21399.282,
+  "max_latency_ms": 21480.9,
+  "operations": {
+    "BUY": {
+      "requests": 1000,
+      "successful": 1000,
+      "statuses": {
+        "OK": 1000
+      },
+      "successful_per_second": 10.002,
+      "mean_latency_ms": 475.005,
+      "p50_latency_ms": 56.443,
+      "p95_latency_ms": 83.558,
+      "p99_latency_ms": 21399.282
+    }
+  },
+  "configuration": {
+    "config": "config/cluster.local.json",
+    "requests": 1000,
+    "workers": 20,
+    "sku": "Z",
+    "qty": 1,
+    "buy_ratio": 1.0,
+    "rate": 10.0,
+    "read_nodes": null,
+    "timeout": 6,
+    "retries": 10,
+    "seed": 42,
+    "output": "results/e3-local.csv"
+  }
+}
