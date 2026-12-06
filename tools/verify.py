@@ -211,7 +211,6 @@ def verify_logs(statuses, log_paths, acknowledged):
                 "successful_orders": len(successful),
             }
 
-            # [DESIGN:INVENTORY_CONSERVATION]
             for error in verify_inventory(sm):
                 errors.append(f"{node_id}: {error}")
 
@@ -226,7 +225,6 @@ def verify_logs(statuses, log_paths, acknowledged):
                     f"{node_id}: live state differs from replay"
                 )
 
-            # [DESIGN:REPLICA_CONVERGENCE]
             if reference_hash is None:
                 reference_hash = state_hash
                 reference_prefix = prefix
@@ -241,7 +239,6 @@ def verify_logs(statuses, log_paths, acknowledged):
                         f"{node_id}: applied log mismatch"
                     )
 
-            # [DESIGN:ACKNOWLEDGED_ORDER_DURABILITY]
             missing = acknowledged - successful
 
             if missing:

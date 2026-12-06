@@ -111,7 +111,6 @@ class Client:
         last_error = None
         delay = min(self.backoff, self.max_backoff)
 
-        # [DESIGN:CLIENT_RETRY]
         for attempt in range(self.max_retries + 1):
             next_node = None
 
@@ -122,7 +121,6 @@ class Client:
                 if response_type == messages.REDIRECT:
                     leader = response["body"]["leader_id"]
 
-                    # [DESIGN:LEADER_DISCOVERY]
                     if leader in self.nodes and leader != current:
                         self.leader_id = leader
                         next_node = leader
@@ -167,7 +165,6 @@ class Client:
                     (index + 1) % len(self.nodes)
                 ]
 
-            # [DESIGN:BACKOFF]
             time.sleep(delay)
             delay = min(delay * 2, self.max_backoff)
 

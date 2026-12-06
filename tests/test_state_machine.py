@@ -158,7 +158,6 @@ def test_buy_retry_after_cancellation(sm):
 
 
 def test_no_overselling(sm):
-    # [DESIGN:INVENTORY_CONSISTENCY]
     add_stock(sm, qty=10)
 
     results = [

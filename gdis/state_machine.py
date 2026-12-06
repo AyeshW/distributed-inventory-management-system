@@ -46,7 +46,6 @@ class StateMachine:
 
         self._validate_qty(qty)
 
-        # [DESIGN:DEDUP]
         if order_id in self.orders:
             return {
                 "status": self.orders[order_id]["buy_status"],
@@ -55,7 +54,6 @@ class StateMachine:
 
         available = self.stock.get(sku, 0)
 
-        # [DESIGN:INVENTORY_CONSISTENCY]
         if available >= qty:
             self.stock[sku] = available - qty
             status = messages.STATUS_OK
@@ -85,7 +83,6 @@ class StateMachine:
         if order is None or order["status"] == "REJECTED":
             return {"status": messages.STATUS_NOT_FOUND}
 
-        # [DESIGN:CANCEL]
         if order["status"] == "CANCELLED":
             return {"status": messages.STATUS_ALREADY_CANCELLED}
 
@@ -106,7 +103,6 @@ class StateMachine:
 
         self._validate_qty(qty)
 
-        # [DESIGN:DEDUP]
         if request_id in self.requests:
             return {
                 "status": self.requests[request_id]["status"],
@@ -134,7 +130,6 @@ class StateMachine:
     def state_hash(self) -> str:
         """Return a deterministic hash of the complete state."""
 
-        # [DESIGN:STATE_HASH]
         state = {
             "stock": self.stock,
             "orders": self.orders,

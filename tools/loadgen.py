@@ -236,7 +236,6 @@ class LoadGenerator:
 
         started = time.perf_counter()
 
-        # [DESIGN:CONCURRENT_CLIENTS]
         with ThreadPoolExecutor(
             max_workers=self.args.workers
         ) as executor:

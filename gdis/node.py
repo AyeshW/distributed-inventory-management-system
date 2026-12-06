@@ -48,7 +48,6 @@ class Node:
             req_id=req_id,
         )
 
-        # [DESIGN:STATE_VERIFICATION]
         msg["body"]["state_hash"] = self.sm.state_hash()
         msg["body"]["term"] = st.get("term", 0)
         msg["body"]["voters"] = st.get("voters", [])
