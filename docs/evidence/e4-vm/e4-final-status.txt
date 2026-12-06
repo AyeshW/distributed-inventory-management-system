@@ -1,0 +1,10 @@
+NODE            ROLE              LEADER              COMMIT   APPLIED
+----------------------------------------------------------------------
+n1              leader            n1                    6821      6821
+n2              follower          n1                    6821      6821
+n3              follower          n1                    6821      6821
+n4              read_replica      n1                    6821      6821
+n5              read_replica      n1                    6821      6821
+r1              read_replica      n1                    6821      6821
+r2              read_replica      n1                    6821      6821
+r3              read_replica      n1                    6821      6821

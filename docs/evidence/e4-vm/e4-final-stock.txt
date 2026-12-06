@@ -1,0 +1,112 @@
+NODE: n1
+{
+  "last_applied": 6821,
+  "role": "leader",
+  "sku": "E4FIVE",
+  "stock": 1000
+}
+NODE: n2
+{
+  "last_applied": 6821,
+  "role": "follower",
+  "sku": "E4FIVE",
+  "stock": 1000
+}
+NODE: n3
+{
+  "last_applied": 6821,
+  "role": "follower",
+  "sku": "E4FIVE",
+  "stock": 1000
+}
+NODE: n4
+{
+  "last_applied": 6821,
+  "role": "read_replica",
+  "sku": "E4FIVE",
+  "stock": 1000
+}
+NODE: n5
+{
+  "last_applied": 6821,
+  "role": "read_replica",
+  "sku": "E4FIVE",
+  "stock": 1000
+}
+NODE: r1
+{
+  "last_applied": 6821,
+  "role": "read_replica",
+  "sku": "E4FIVE",
+  "stock": 1000
+}
+NODE: r2
+{
+  "last_applied": 6821,
+  "role": "read_replica",
+  "sku": "E4FIVE",
+  "stock": 1000
+}
+NODE: r3
+{
+  "last_applied": 6821,
+  "role": "read_replica",
+  "sku": "E4FIVE",
+  "stock": 1000
+}
+NODE: n1
+{
+  "last_applied": 6821,
+  "role": "leader",
+  "sku": "E4THREE",
+  "stock": 1000
+}
+NODE: n2
+{
+  "last_applied": 6821,
+  "role": "follower",
+  "sku": "E4THREE",
+  "stock": 1000
+}
+NODE: n3
+{
+  "last_applied": 6821,
+  "role": "follower",
+  "sku": "E4THREE",
+  "stock": 1000
+}
+NODE: n4
+{
+  "last_applied": 6821,
+  "role": "read_replica",
+  "sku": "E4THREE",
+  "stock": 1000
+}
+NODE: n5
+{
+  "last_applied": 6821,
+  "role": "read_replica",
+  "sku": "E4THREE",
+  "stock": 1000
+}
+NODE: r1
+{
+  "last_applied": 6821,
+  "role": "read_replica",
+  "sku": "E4THREE",
+  "stock": 1000
+}
+NODE: r2
+{
+  "last_applied": 6821,
+  "role": "read_replica",
+  "sku": "E4THREE",
+  "stock": 1000
+}
+NODE: r3
+{
+  "last_applied": 6821,
+  "role": "read_replica",
+  "sku": "E4THREE",
+  "stock": 1000
+}

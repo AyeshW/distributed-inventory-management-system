@@ -1,0 +1,42 @@
+{
+  "requests": 1000,
+  "elapsed_seconds": 56.941,
+  "completed_attempts_per_second": 17.562,
+  "acknowledged_requests_per_second": 17.562,
+  "statuses": {
+    "OK": 1000
+  },
+  "mean_latency_ms": 2777.313,
+  "p50_latency_ms": 2851.421,
+  "p95_latency_ms": 2927.567,
+  "p99_latency_ms": 2964.802,
+  "max_latency_ms": 3009.394,
+  "operations": {
+    "BUY": {
+      "requests": 1000,
+      "successful": 1000,
+      "statuses": {
+        "OK": 1000
+      },
+      "successful_per_second": 17.562,
+      "mean_latency_ms": 2777.313,
+      "p50_latency_ms": 2851.421,
+      "p95_latency_ms": 2927.567,
+      "p99_latency_ms": 2964.802
+    }
+  },
+  "configuration": {
+    "config": "config/cluster.e4.json",
+    "requests": 1000,
+    "workers": 50,
+    "sku": "E4FIVE",
+    "qty": 1,
+    "buy_ratio": 1.0,
+    "rate": 0,
+    "read_nodes": null,
+    "timeout": 6,
+    "retries": 10,
+    "seed": 42,
+    "output": "results/e4-five.csv"
+  }
+}

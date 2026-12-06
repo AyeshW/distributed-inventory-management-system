@@ -1,0 +1,135 @@
+{
+  "passed": true,
+  "acknowledged_orders_checked": 1000,
+  "nodes": {
+    "n1": {
+      "commit_index": 6821,
+      "last_applied": 6821,
+      "state_hash": "6bcba374e1135f25950c2abc662e7367a342379e766ce4c70ed5b5339cde843b",
+      "live_state_hash": "6bcba374e1135f25950c2abc662e7367a342379e766ce4c70ed5b5339cde843b",
+      "stock": {
+        "X": 0,
+        "Y": 500,
+        "Y2": 800,
+        "Z": 2000,
+        "E6": 0,
+        "E4FIVE": 1000,
+        "E4THREE": 1000
+      },
+      "successful_orders": 6720
+    },
+    "n2": {
+      "commit_index": 6821,
+      "last_applied": 6821,
+      "state_hash": "6bcba374e1135f25950c2abc662e7367a342379e766ce4c70ed5b5339cde843b",
+      "live_state_hash": "6bcba374e1135f25950c2abc662e7367a342379e766ce4c70ed5b5339cde843b",
+      "stock": {
+        "X": 0,
+        "Y": 500,
+        "Y2": 800,
+        "Z": 2000,
+        "E6": 0,
+        "E4FIVE": 1000,
+        "E4THREE": 1000
+      },
+      "successful_orders": 6720
+    },
+    "n3": {
+      "commit_index": 6821,
+      "last_applied": 6821,
+      "state_hash": "6bcba374e1135f25950c2abc662e7367a342379e766ce4c70ed5b5339cde843b",
+      "live_state_hash": "6bcba374e1135f25950c2abc662e7367a342379e766ce4c70ed5b5339cde843b",
+      "stock": {
+        "X": 0,
+        "Y": 500,
+        "Y2": 800,
+        "Z": 2000,
+        "E6": 0,
+        "E4FIVE": 1000,
+        "E4THREE": 1000
+      },
+      "successful_orders": 6720
+    },
+    "n4": {
+      "commit_index": 6821,
+      "last_applied": 6821,
+      "state_hash": "6bcba374e1135f25950c2abc662e7367a342379e766ce4c70ed5b5339cde843b",
+      "live_state_hash": "6bcba374e1135f25950c2abc662e7367a342379e766ce4c70ed5b5339cde843b",
+      "stock": {
+        "X": 0,
+        "Y": 500,
+        "Y2": 800,
+        "Z": 2000,
+        "E6": 0,
+        "E4FIVE": 1000,
+        "E4THREE": 1000
+      },
+      "successful_orders": 6720
+    },
+    "n5": {
+      "commit_index": 6821,
+      "last_applied": 6821,
+      "state_hash": "6bcba374e1135f25950c2abc662e7367a342379e766ce4c70ed5b5339cde843b",
+      "live_state_hash": "6bcba374e1135f25950c2abc662e7367a342379e766ce4c70ed5b5339cde843b",
+      "stock": {
+        "X": 0,
+        "Y": 500,
+        "Y2": 800,
+        "Z": 2000,
+        "E6": 0,
+        "E4FIVE": 1000,
+        "E4THREE": 1000
+      },
+      "successful_orders": 6720
+    },
+    "r1": {
+      "commit_index": 6821,
+      "last_applied": 6821,
+      "state_hash": "6bcba374e1135f25950c2abc662e7367a342379e766ce4c70ed5b5339cde843b",
+      "live_state_hash": "6bcba374e1135f25950c2abc662e7367a342379e766ce4c70ed5b5339cde843b",
+      "stock": {
+        "X": 0,
+        "Y": 500,
+        "Y2": 800,
+        "Z": 2000,
+        "E6": 0,
+        "E4FIVE": 1000,
+        "E4THREE": 1000
+      },
+      "successful_orders": 6720
+    },
+    "r2": {
+      "commit_index": 6821,
+      "last_applied": 6821,
+      "state_hash": "6bcba374e1135f25950c2abc662e7367a342379e766ce4c70ed5b5339cde843b",
+      "live_state_hash": "6bcba374e1135f25950c2abc662e7367a342379e766ce4c70ed5b5339cde843b",
+      "stock": {
+        "X": 0,
+        "Y": 500,
+        "Y2": 800,
+        "Z": 2000,
+        "E6": 0,
+        "E4FIVE": 1000,
+        "E4THREE": 1000
+      },
+      "successful_orders": 6720
+    },
+    "r3": {
+      "commit_index": 6821,
+      "last_applied": 6821,
+      "state_hash": "6bcba374e1135f25950c2abc662e7367a342379e766ce4c70ed5b5339cde843b",
+      "live_state_hash": "6bcba374e1135f25950c2abc662e7367a342379e766ce4c70ed5b5339cde843b",
+      "stock": {
+        "X": 0,
+        "Y": 500,
+        "Y2": 800,
+        "Z": 2000,
+        "E6": 0,
+        "E4FIVE": 1000,
+        "E4THREE": 1000
+      },
+      "successful_orders": 6720
+    }
+  },
+  "errors": []
+}

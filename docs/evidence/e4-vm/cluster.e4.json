@@ -1,0 +1,86 @@
+{
+    "cluster":  "gdis-vms",
+    "timing":  {
+                   "heartbeat_ms":  300,
+                   "election_timeout_ms":  [
+                                               1500,
+                                               3000
+                                           ],
+                   "tick_ms":  50
+               },
+    "network":  {
+                    "inject":  true,
+                    "one_way_delay_ms":  {
+                                             "eu-am":  45,
+                                             "eu-ap":  75,
+                                             "am-ap":  145
+                                         },
+                    "drop_rate":  0.0
+                },
+    "nodes":  [
+                  {
+                      "node_id":  "n1",
+                      "host":  "svm-11.cs.helsinki.fi",
+                      "port":  7001,
+                      "region":  "eu",
+                      "initial_role":  "voter",
+                      "data_dir":  "/tmp/gdis-{node_id}"
+                  },
+                  {
+                      "node_id":  "n2",
+                      "host":  "svm-11-2.cs.helsinki.fi",
+                      "port":  7001,
+                      "region":  "am",
+                      "initial_role":  "voter",
+                      "data_dir":  "/tmp/gdis-{node_id}"
+                  },
+                  {
+                      "node_id":  "n3",
+                      "host":  "svm-11-3.cs.helsinki.fi",
+                      "port":  7001,
+                      "region":  "ap",
+                      "initial_role":  "voter",
+                      "data_dir":  "/tmp/gdis-{node_id}"
+                  },
+                  {
+                      "node_id":  "n4",
+                      "host":  "svm-11.cs.helsinki.fi",
+                      "port":  7002,
+                      "region":  "eu",
+                      "initial_role":  "spare",
+                      "data_dir":  "/tmp/gdis-{node_id}"
+                  },
+                  {
+                      "node_id":  "n5",
+                      "host":  "svm-11-2.cs.helsinki.fi",
+                      "port":  7002,
+                      "region":  "am",
+                      "initial_role":  "spare",
+                      "data_dir":  "/tmp/gdis-{node_id}"
+                  },
+                  {
+                      "node_id":  "r1",
+                      "host":  "svm-11.cs.helsinki.fi",
+                      "port":  7101,
+                      "region":  "eu",
+                      "initial_role":  "read_replica",
+                      "data_dir":  "/tmp/gdis-{node_id}"
+                  },
+                  {
+                      "node_id":  "r2",
+                      "host":  "svm-11-2.cs.helsinki.fi",
+                      "port":  7101,
+                      "region":  "am",
+                      "initial_role":  "read_replica",
+                      "data_dir":  "/tmp/gdis-{node_id}"
+                  },
+                  {
+                      "node_id":  "r3",
+                      "host":  "svm-11-3.cs.helsinki.fi",
+                      "port":  7101,
+                      "region":  "ap",
+                      "initial_role":  "read_replica",
+                      "data_dir":  "/tmp/gdis-{node_id}"
+                  }
+              ]
+}

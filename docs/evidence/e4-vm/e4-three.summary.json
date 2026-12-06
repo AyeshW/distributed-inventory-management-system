@@ -1,0 +1,42 @@
+{
+  "requests": 1000,
+  "elapsed_seconds": 57.164,
+  "completed_attempts_per_second": 17.494,
+  "acknowledged_requests_per_second": 17.494,
+  "statuses": {
+    "OK": 1000
+  },
+  "mean_latency_ms": 2785.133,
+  "p50_latency_ms": 2863.05,
+  "p95_latency_ms": 2946.421,
+  "p99_latency_ms": 2994.656,
+  "max_latency_ms": 3035.886,
+  "operations": {
+    "BUY": {
+      "requests": 1000,
+      "successful": 1000,
+      "statuses": {
+        "OK": 1000
+      },
+      "successful_per_second": 17.494,
+      "mean_latency_ms": 2785.133,
+      "p50_latency_ms": 2863.05,
+      "p95_latency_ms": 2946.421,
+      "p99_latency_ms": 2994.656
+    }
+  },
+  "configuration": {
+    "config": "config/cluster.e4.json",
+    "requests": 1000,
+    "workers": 50,
+    "sku": "E4THREE",
+    "qty": 1,
+    "buy_ratio": 1.0,
+    "rate": 0,
+    "read_nodes": null,
+    "timeout": 6,
+    "retries": 10,
+    "seed": 42,
+    "output": "results/e4-three.csv"
+  }
+}
