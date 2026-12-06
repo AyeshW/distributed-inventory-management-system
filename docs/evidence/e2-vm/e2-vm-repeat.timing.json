@@ -1,0 +1,9 @@
+{
+    "WorkloadStart":  1796568299.3169188,
+    "WorkloadEnd":  1796568419.3347735,
+    "SecondsIntoWorkload":  -38.287,
+    "CompletedBeforeCrash":  0,
+    "InFlightAtCrash":  0,
+    "StartedAfterCrash":  1200,
+    "ElectionDurationSeconds":  1.547
+}
