@@ -42,6 +42,7 @@ class Node:
             self.id,
             self.id,
             st["role"],
+            st.get("term", 0),
             st["leader_id"] or "",
             st["commit_index"],
             st["last_applied"],
@@ -49,7 +50,6 @@ class Node:
         )
 
         msg["body"]["state_hash"] = self.sm.state_hash()
-        msg["body"]["term"] = st.get("term", 0)
         msg["body"]["voters"] = st.get("voters", [])
 
         return msg

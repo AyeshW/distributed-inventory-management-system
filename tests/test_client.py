@@ -357,6 +357,7 @@ def test_status():
             "n1",
             "n1",
             "leader",
+            1,
             "n1",
             5,
             5,
@@ -369,6 +370,7 @@ def test_status():
         result = client.status("n1")
 
         assert result["role"] == "leader"
+        assert result["term"] == 1
         assert result["commit_index"] == 5
         assert result["last_applied"] == 5
 
