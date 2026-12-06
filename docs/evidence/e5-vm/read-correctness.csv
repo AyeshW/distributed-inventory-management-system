@@ -1,0 +1,7 @@
+"Benchmark","Total","Correct","Incorrect"
+"e5-vm-baseline.csv","5000","5000","0"
+"e5-vm-five-replicas.csv","5000","5000","0"
+"e5-vm-leader-only.csv","5000","5000","0"
+"e5-vm-one-replica.csv","5000","5000","0"
+"e5-vm-three-replicas.csv","5000","5000","0"
+"e5-vm-two-replicas.csv","5000","5000","0"
