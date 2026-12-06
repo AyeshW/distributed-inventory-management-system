@@ -1,0 +1,44 @@
+{
+  "requests": 5000,
+  "elapsed_seconds": 5.737,
+  "completed_attempts_per_second": 871.515,
+  "acknowledged_requests_per_second": 871.515,
+  "statuses": {
+    "OK": 5000
+  },
+  "mean_latency_ms": 57.049,
+  "p50_latency_ms": 54.171,
+  "p95_latency_ms": 79.739,
+  "p99_latency_ms": 128.16,
+  "max_latency_ms": 254.849,
+  "operations": {
+    "GET": {
+      "requests": 5000,
+      "successful": 5000,
+      "statuses": {
+        "OK": 5000
+      },
+      "successful_per_second": 871.515,
+      "mean_latency_ms": 57.049,
+      "p50_latency_ms": 54.171,
+      "p95_latency_ms": 79.739,
+      "p99_latency_ms": 128.16
+    }
+  },
+  "configuration": {
+    "config": "config/cluster.client.json",
+    "requests": 5000,
+    "workers": 50,
+    "sku": "Z",
+    "qty": 1,
+    "buy_ratio": 0.0,
+    "rate": 0,
+    "read_nodes": [
+      "n3"
+    ],
+    "timeout": 6,
+    "retries": 10,
+    "seed": 42,
+    "output": "results/e5-vm-baseline.csv"
+  }
+}
