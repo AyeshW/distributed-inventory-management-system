@@ -38,8 +38,21 @@ class Node:
                                       req_id=msg.get("req_id")))
 
     def status_message(self, st, req_id=None):
-        return messages.status(self.id, self.id, st["role"], st["term"], st["leader_id"] or "",
-                               st["commit_index"], st["last_applied"], req_id=req_id)
+        msg = messages.status(
+            self.id,
+            self.id,
+            st["role"],
+            st["leader_id"] or "",
+            st["commit_index"],
+            st["last_applied"],
+            req_id=req_id,
+        )
+
+        msg["body"]["state_hash"] = self.sm.state_hash()
+        msg["body"]["term"] = st.get("term", 0)
+        msg["body"]["voters"] = st.get("voters", [])
+
+        return msg
 
     def client_reply(self, msg, idx, res):
         t, b, rid = msg["type"], msg["body"], msg.get("req_id")

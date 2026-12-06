@@ -1,0 +1,44 @@
+{
+  "requests": 50,
+  "elapsed_seconds": 0.051,
+  "completed_attempts_per_second": 983.416,
+  "acknowledged_requests_per_second": 983.416,
+  "statuses": {
+    "OUT_OF_STOCK": 40,
+    "OK": 10
+  },
+  "mean_latency_ms": 22.09,
+  "p50_latency_ms": 22.732,
+  "p95_latency_ms": 28.299,
+  "p99_latency_ms": 28.505,
+  "max_latency_ms": 28.505,
+  "operations": {
+    "BUY": {
+      "requests": 50,
+      "successful": 10,
+      "statuses": {
+        "OUT_OF_STOCK": 40,
+        "OK": 10
+      },
+      "successful_per_second": 196.683,
+      "mean_latency_ms": 22.09,
+      "p50_latency_ms": 22.732,
+      "p95_latency_ms": 28.299,
+      "p99_latency_ms": 28.505
+    }
+  },
+  "configuration": {
+    "config": "config/cluster.local.json",
+    "requests": 50,
+    "workers": 50,
+    "sku": "X",
+    "qty": 1,
+    "buy_ratio": 1.0,
+    "rate": 0,
+    "read_nodes": null,
+    "timeout": 6,
+    "retries": 10,
+    "seed": 42,
+    "output": "results/smoke.csv"
+  }
+}
