@@ -1,0 +1,44 @@
+{
+  "requests": 50,
+  "elapsed_seconds": 0.686,
+  "completed_attempts_per_second": 72.841,
+  "acknowledged_requests_per_second": 72.841,
+  "statuses": {
+    "OK": 10,
+    "OUT_OF_STOCK": 40
+  },
+  "mean_latency_ms": 570.027,
+  "p50_latency_ms": 654.365,
+  "p95_latency_ms": 665.936,
+  "p99_latency_ms": 667.013,
+  "max_latency_ms": 667.013,
+  "operations": {
+    "BUY": {
+      "requests": 50,
+      "successful": 10,
+      "statuses": {
+        "OK": 10,
+        "OUT_OF_STOCK": 40
+      },
+      "successful_per_second": 14.568,
+      "mean_latency_ms": 570.027,
+      "p50_latency_ms": 654.365,
+      "p95_latency_ms": 665.936,
+      "p99_latency_ms": 667.013
+    }
+  },
+  "configuration": {
+    "config": "config/cluster.client.json",
+    "requests": 50,
+    "workers": 50,
+    "sku": "E6",
+    "qty": 1,
+    "buy_ratio": 1.0,
+    "rate": 0,
+    "read_nodes": null,
+    "timeout": 6,
+    "retries": 10,
+    "seed": 42,
+    "output": "results/e6-vm.csv"
+  }
+}
