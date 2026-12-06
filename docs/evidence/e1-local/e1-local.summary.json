@@ -1,0 +1,44 @@
+{
+  "requests": 50,
+  "elapsed_seconds": 0.084,
+  "completed_attempts_per_second": 596.263,
+  "acknowledged_requests_per_second": 596.263,
+  "statuses": {
+    "OK": 10,
+    "OUT_OF_STOCK": 40
+  },
+  "mean_latency_ms": 39.141,
+  "p50_latency_ms": 38.822,
+  "p95_latency_ms": 47.506,
+  "p99_latency_ms": 48.347,
+  "max_latency_ms": 48.347,
+  "operations": {
+    "BUY": {
+      "requests": 50,
+      "successful": 10,
+      "statuses": {
+        "OK": 10,
+        "OUT_OF_STOCK": 40
+      },
+      "successful_per_second": 119.253,
+      "mean_latency_ms": 39.141,
+      "p50_latency_ms": 38.822,
+      "p95_latency_ms": 47.506,
+      "p99_latency_ms": 48.347
+    }
+  },
+  "configuration": {
+    "config": "config/cluster.local.json",
+    "requests": 50,
+    "workers": 50,
+    "sku": "X",
+    "qty": 1,
+    "buy_ratio": 1.0,
+    "rate": 0,
+    "read_nodes": null,
+    "timeout": 6,
+    "retries": 10,
+    "seed": 42,
+    "output": "results/e1-local.csv"
+  }
+}
