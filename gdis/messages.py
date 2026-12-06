@@ -81,6 +81,7 @@ REQUIRED_FIELDS: dict[str, dict[str, type]] = {
     STATUS: {
         "node_id": str,
         "role": str,
+        "term": int,
         "leader_id": str,
         "commit_index": int,
         "last_applied": int,
@@ -224,6 +225,7 @@ def status(
     sender: str,
     node_id: str,
     role: str,
+    term: int,
     leader_id: str,
     commit_index: int,
     last_applied: int,
@@ -233,6 +235,7 @@ def status(
     body = {
         "node_id": node_id,
         "role": role,
+        "term": term,
         "leader_id": leader_id,
         "commit_index": commit_index,
         "last_applied": last_applied,

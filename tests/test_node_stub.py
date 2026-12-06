@@ -95,6 +95,7 @@ async def run_scenario(tmp_path: Path) -> None:
         assert reply["type"] == messages.STATUS
         assert reply["req_id"] == "r-4"
         assert reply["body"]["node_id"] == "n1"
+        assert reply["body"]["term"] == 1
         assert reply["body"]["leader_id"] == "n1"
         assert reply["body"]["commit_index"] == 3
 
