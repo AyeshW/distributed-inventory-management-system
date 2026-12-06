@@ -72,6 +72,9 @@ class RaftCore:
         self.voters = list(self.bootstrap_voters)
         self.addresses = dict(self.bootstrap_addresses)
         self.config_index = 0
+        # Indexes of the CONFIG entries in the log, oldest first. Kept up to date on every
+        # append and truncation, so finding the newest CONFIG entry needs no scan of the log.
+        self.config_indexes = [entry["index"] for entry in self.log if entry["cmd"] == messages.CMD_CONFIG]
         self.recompute_voters("load")
 
     # Log helpers
@@ -261,15 +264,8 @@ class RaftCore:
         # Saved before it is sent, so the leader never asks others to store something it
         # could itself lose in a crash.
         self.storage.append([entry])
-        self.log.append(entry)
-        self.record_appended(entry)
-        self.recompute_voters("append")
+        self.add_to_log([entry])
         return entry
-
-    def record_appended(self, entry: dict[str, Any]) -> None:
-        self.record("appended", index=entry["index"], entry_term=entry["term"], cmd=entry["cmd"])
-        if entry["cmd"] == messages.CMD_CONFIG:
-            self.record("config_appended", index=entry["index"], voters=voter_ids(entry))
 
     def append_entries_for(self, peer: str) -> Message:
         """AppendEntries for peer: the entries from its next_index on, after the entry it should already have."""
@@ -362,10 +358,7 @@ class RaftCore:
                 # Our entry here came from a leader whose entries never committed; the new
                 # leader's log wins, so drop ours from this index on.
                 self.storage.truncate_from(entry["index"])
-                del self.log[entry["index"] - 1:]
-                self.record("log_truncated", from_index=entry["index"])
-                # The cut may have removed an uncommitted CONFIG entry.
-                self.recompute_voters("truncate")
+                self.remove_from_log(entry["index"])
                 return
 
     def append_missing_entries(self, entries: list[dict[str, Any]]) -> None:
@@ -376,10 +369,29 @@ class RaftCore:
             # Saved before the success reply: the leader counts this reply toward a
             # majority, so the entries must survive a crash of this node.
             self.storage.append(new_entries)
-            self.log.extend(new_entries)
-            for entry in new_entries:
-                self.record_appended(entry)
-            self.recompute_voters("append")
+            self.add_to_log(new_entries)
+
+    # Changes to the in-memory log (leader and follower)
+
+    def add_to_log(self, entries: list[dict[str, Any]]) -> None:
+        """Append entries, already saved to storage, to the in-memory log and follow any CONFIG among them."""
+        for entry in entries:
+            self.log.append(entry)
+            self.record("appended", index=entry["index"], entry_term=entry["term"], cmd=entry["cmd"])
+            if entry["cmd"] == messages.CMD_CONFIG:
+                self.config_indexes.append(entry["index"])
+                self.record("config_appended", index=entry["index"], voters=voter_ids(entry))
+        self.recompute_voters("append")
+
+    def remove_from_log(self, index: int) -> None:
+        """Delete the entries from index on, already deleted in storage, from the in-memory log."""
+        del self.log[index - 1:]
+        # Only uncommitted entries are ever cut, so this removes at most the one uncommitted
+        # CONFIG entry, and the voters go back to the CONFIG entry before it.
+        while self.config_indexes and self.config_indexes[-1] >= index:
+            self.config_indexes.pop()
+        self.record("log_truncated", from_index=index)
+        self.recompute_voters("truncate")
 
     def append_reply(self, success: bool, match_index: int) -> Message:
         return messages.append_reply(self.node_id, self.current_term, success, match_index,
@@ -431,10 +443,9 @@ class RaftCore:
         # A node follows the newest CONFIG entry in its log as soon as it has it, committed
         # or not. With single-server changes the old and new majorities always share a node,
         # so two leaders, one under each list, cannot both win the same term.
-        for entry in reversed(self.log):
-            if entry["cmd"] == messages.CMD_CONFIG:
-                return entry
-        return None
+        if not self.config_indexes:
+            return None
+        return self.log[self.config_indexes[-1] - 1]
 
     def follow_voter_list(self) -> None:
         """Become a follower when added to the voters and a read replica when removed."""

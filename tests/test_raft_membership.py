@@ -59,6 +59,10 @@ def newest_config_voters(node: RaftCore) -> list[str]:
     return [voter["node_id"] for voter in configs[-1]["voters"]] if configs else VOTERS
 
 
+def config_indexes_by_scan(node: RaftCore) -> list[int]:
+    return [entry["index"] for entry in node.log if entry["cmd"] == messages.CMD_CONFIG]
+
+
 def keeps_committing(commit_indexes: list[int]) -> bool:
     """True if the leader's commit index never fell and rose by at least 5 entries in the run."""
     return commit_indexes == sorted(commit_indexes) and commit_indexes[-1] - commit_indexes[0] >= 5
@@ -306,6 +310,7 @@ def test_leader_crash_with_an_uncommitted_config_entry(seed: int, crash_after: f
     cluster = crash_during_add_voter(seed, crash_after)
     for node in cluster.nodes.values():
         assert node.voters == newest_config_voters(node), node.node_id
+        assert node.config_indexes == config_indexes_by_scan(node), node.node_id
     assert keeps_committing(cluster.run_under_load(3.0))
 
 
@@ -338,6 +343,76 @@ def test_truncated_config_entry_restores_the_previous_voters() -> None:
     core.on_message(messages.append_entries("n2", 2, "n2", 1, 1, [new_entry], 0), 1.0)
     assert core.voters == VOTERS and core.role == messages.ROLE_READ_REPLICA
     assert {"event": "config_recomputed", "term": 2, "voters": VOTERS, "reason": "truncate"} in core.drain_events()
+    assert core.config_indexes == []
+
+
+def config_entry(index: int, term: int, voters: list[str]) -> dict[str, Any]:
+    return messages.log_entry(index, term, messages.CMD_CONFIG,
+                              voters=[{"node_id": voter, "address": address(voter)} for voter in voters])
+
+
+def test_config_indexes_match_a_full_scan_after_random_appends_and_truncations() -> None:
+    rng = random.Random(7)
+    voter_lists = [VOTERS, VOTERS + ["n4"], ["n2", "n3", "n4"], VOTERS + ["n4", "n5"]]
+    core = RaftCore("n1", VOTERS, MemoryStorage(), lambda entry: None, random.Random(1))
+    truncations = removed_configs = 0
+    for term in range(1, 301):
+        # A leader of this term whose log shares a random prefix with ours, then has new entries.
+        keep = rng.randint(max(0, core.last_log_index() - 5), core.last_log_index())
+        new_entries = [config_entry(index, term, rng.choice(voter_lists)) if rng.random() < 0.4
+                       else messages.log_entry(index, term, messages.CMD_NOOP)
+                       for index in range(keep + 1, keep + 1 + rng.randint(1, 4))]
+        truncations += keep < core.last_log_index()
+        removed_configs += sum(1 for index in core.config_indexes if index > keep)
+        core.on_message(messages.append_entries("n9", term, "n9", keep, core.term_at(keep),
+                                                new_entries, 0), float(term))
+        assert core.config_indexes == config_indexes_by_scan(core), term
+        assert core.voters == newest_config_voters(core), term
+    assert truncations > 100 and removed_configs > 50
+
+
+class CountingLog(list):
+    """A list that counts how many of its entries are read."""
+
+    reads = 0
+
+    def __getitem__(self, key: Any) -> Any:
+        result = super().__getitem__(key)
+        CountingLog.reads += len(result) if isinstance(key, slice) else 1
+        return result
+
+    def __iter__(self) -> Any:
+        for entry in super().__iter__():
+            CountingLog.reads += 1
+            yield entry
+
+    def __reversed__(self) -> Any:
+        for entry in super().__reversed__():
+            CountingLog.reads += 1
+            yield entry
+
+
+@pytest.mark.parametrize("with_config", [False, True])
+def test_finding_the_newest_config_entry_does_not_read_the_log(with_config: bool) -> None:
+    storage = MemoryStorage()
+    storage.save_term_vote(1, None)
+    entries = [messages.log_entry(index, 1, messages.CMD_NOOP) for index in range(1, 2001)]
+    if with_config:
+        entries[4] = config_entry(5, 1, VOTERS + ["n4"])
+    storage.append(entries)
+    core = RaftCore("n1", VOTERS, storage, lambda entry: None, random.Random(1))
+    core.log = CountingLog(core.log)
+    CountingLog.reads = 0
+
+    config = core.newest_config_entry()
+    assert (config is not None) == with_config
+    assert CountingLog.reads == (1 if with_config else 0)
+
+    # A follower append of one entry reads no more than that one entry's neighbours.
+    CountingLog.reads = 0
+    core.on_message(messages.append_entries("n2", 1, "n2", 2000, 1,
+                                            [messages.log_entry(2001, 1, messages.CMD_NOOP)], 0), 1.0)
+    assert CountingLog.reads <= 3
 
 
 # Restarts
