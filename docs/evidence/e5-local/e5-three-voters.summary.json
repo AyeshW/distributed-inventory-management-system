@@ -1,0 +1,46 @@
+{
+  "requests": 5000,
+  "elapsed_seconds": 1.774,
+  "completed_attempts_per_second": 2818.38,
+  "acknowledged_requests_per_second": 2818.38,
+  "statuses": {
+    "OK": 5000
+  },
+  "mean_latency_ms": 16.966,
+  "p50_latency_ms": 13.347,
+  "p95_latency_ms": 42.48,
+  "p99_latency_ms": 48.389,
+  "max_latency_ms": 55.617,
+  "operations": {
+    "GET": {
+      "requests": 5000,
+      "successful": 5000,
+      "statuses": {
+        "OK": 5000
+      },
+      "successful_per_second": 2818.38,
+      "mean_latency_ms": 16.966,
+      "p50_latency_ms": 13.347,
+      "p95_latency_ms": 42.48,
+      "p99_latency_ms": 48.389
+    }
+  },
+  "configuration": {
+    "config": "config/cluster.local.json",
+    "requests": 5000,
+    "workers": 50,
+    "sku": "Z",
+    "qty": 1,
+    "buy_ratio": 0.0,
+    "rate": 0,
+    "read_nodes": [
+      "n1",
+      "n2",
+      "n3"
+    ],
+    "timeout": 6,
+    "retries": 10,
+    "seed": 42,
+    "output": "results/e5-three-voters.csv"
+  }
+}
