@@ -1,0 +1,46 @@
+{
+  "passed": true,
+  "acknowledged_orders_checked": 3000,
+  "nodes": {
+    "n1": {
+      "commit_index": 4759,
+      "last_applied": 4759,
+      "state_hash": "27c5c8088a52d3a3df2f20f26a1e01d751432f33f4a47a2833a4ed4f0024813a",
+      "live_state_hash": "27c5c8088a52d3a3df2f20f26a1e01d751432f33f4a47a2833a4ed4f0024813a",
+      "stock": {
+        "X": 0,
+        "Y": 500,
+        "Y2": 800,
+        "Z": 2000
+      },
+      "successful_orders": 4710
+    },
+    "n2": {
+      "commit_index": 4759,
+      "last_applied": 4759,
+      "state_hash": "27c5c8088a52d3a3df2f20f26a1e01d751432f33f4a47a2833a4ed4f0024813a",
+      "live_state_hash": "27c5c8088a52d3a3df2f20f26a1e01d751432f33f4a47a2833a4ed4f0024813a",
+      "stock": {
+        "X": 0,
+        "Y": 500,
+        "Y2": 800,
+        "Z": 2000
+      },
+      "successful_orders": 4710
+    },
+    "n3": {
+      "commit_index": 4759,
+      "last_applied": 4759,
+      "state_hash": "27c5c8088a52d3a3df2f20f26a1e01d751432f33f4a47a2833a4ed4f0024813a",
+      "live_state_hash": "27c5c8088a52d3a3df2f20f26a1e01d751432f33f4a47a2833a4ed4f0024813a",
+      "stock": {
+        "X": 0,
+        "Y": 500,
+        "Y2": 800,
+        "Z": 2000
+      },
+      "successful_orders": 4710
+    }
+  },
+  "errors": []
+}
