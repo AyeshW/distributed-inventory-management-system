@@ -7,11 +7,14 @@ from typing import Any, Callable
 from gdis import messages
 from gdis.raft import RaftCore
 from tests.sim.cluster import EchoNode, SimCluster
+from tests.sim.raft_cluster import RaftCluster, address
 
 VOTERS = ["n1", "n2", "n3"]
 ELECTION_EVENTS = {"became_candidate", "vote_granted", "vote_denied", "became_leader",
                    "stepped_down", "crash", "restart"}
 REPAIR_EVENTS = {"stepped_down", "became_leader", "append_rejected", "log_truncated"}
+CONFIG_EVENTS = {"read_replica_added", "config_appended", "config_committed", "config_recomputed",
+                 "role_change", "stepped_down", "became_leader"}
 
 
 def echo_scenario(seed: int) -> SimCluster:
@@ -102,6 +105,37 @@ def repair_scenario(seed: int) -> SimCluster:
     return cluster
 
 
+def print_roles(cluster: SimCluster, title: str) -> None:
+    """Print every live node's role, term, commit index and voter list."""
+    print(f"== {title} (t={cluster.now:.3f})")
+    for node_id in cluster.node_ids:
+        core = cluster.node(node_id)
+        print(f"  {node_id}  {core.role:<12}  term {core.current_term}  "
+              f"commit_index {core.commit_index:3}  voters {','.join(core.voters)}")
+    print()
+
+
+def add_voters_scenario(seed: int) -> SimCluster:
+    """Voters n1-n3 and read replicas n4 and n5 under client load; add n4, then n5, as voters."""
+    cluster = RaftCluster(["n1", "n2", "n3", "n4", "n5"], VOTERS, seed)
+    cluster.run_under_load(5.0)
+    leader = cluster.leader()
+    cluster.call(leader, "add_read_replica", "n4")
+    cluster.call(leader, "add_read_replica", "n5")
+    cluster.run_under_load(1.0)
+    print_roles(cluster, f"start: {leader} leads, n4 and n5 are read replicas")
+
+    for node_id in ("n4", "n5"):
+        since = cluster.now
+        status, index = cluster.call(cluster.leader(), "request_add_voter", node_id, address(node_id))
+        cluster.run_under_load(2.0)
+        print(f"== request_add_voter({node_id}) at t={since:.3f}: {status}, CONFIG entry at index {index}")
+        cluster.print_trace(lambda record: record["t"] >= since and record["event"] in CONFIG_EVENTS)
+        print()
+        print_roles(cluster, f"2 s after adding {node_id}")
+    return cluster
+
+
 def election_scenario(seed: int) -> SimCluster:
     """Three voters elect a leader; 5 s."""
     cluster = raft_cluster(seed)
@@ -128,6 +162,7 @@ SCENARIOS: dict[str, Callable[[int], SimCluster]] = {
     "leader-crash": leader_crash_scenario,
     "replicate": replicate_scenario,
     "repair": repair_scenario,
+    "add-voters": add_voters_scenario,
 }
 
 # Which trace records each scenario prints when --event is not given: None prints all of
