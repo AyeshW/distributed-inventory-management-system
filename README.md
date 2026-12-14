@@ -155,10 +155,6 @@ python -m gdis.cli --config config/cluster.local.json remove-voter n4
 Membership changes work only on the Raft cluster, not with StubRaft. See
 [Adding and removing a voter](#adding-and-removing-a-voter).
 
-## Running on the VMs
-
-TODO: describe how to deploy and start the nodes on the svm-11 VMs with `config/cluster.vms.json`.
-
 ## Experiments
 
 ### Load generator
